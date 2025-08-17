@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Drag and Drop Matching Exercise</title>
+
+  <style>
+    /* Layout containers */
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      max-width: 800px;
+      margin: 0 auto;
+      justify-content: space-around;
+    }
+
+    .column {
+      flex: 0 0 45%;
+      margin: 10px 0;
+    }
+
+    /* Draggable items (Terms) */
+    .draggable {
+      border: 1px solid #ccc;
+      padding: 10px;
+      margin: 5px 0;
+      width: 250px;
+      background-color: #f8f8f8;
+      cursor: move;
+      border-radius: 4px;
+    }
+
+    /* Drop targets (Definitions) */
+    .droptarget {
+      border: 2px dashed #ccc;
+      min-height: 60px;
+      margin: 5px 0;
+      padding: 10px;
+      border-radius: 4px;
+      transition: background-color 0.2s ease;
+    }
+
+    /* Highlight drop target when item is dragged over */
+    .droptarget.dragover {
+      background-color: #e0ffe0; /* light green highlight */
+    }
+
+    /* Button styling */
+    .btn-row {
+      text-align:center;
+      margin-top: 10px;
+    }
+    button {
+      margin: 8px;
+      padding: 8px 16px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Feedback section */
+    #feedback {
+      margin-top: 10px;
+      font-weight: bold;
+      text-align:center;
+    }
+  </style>
+</head>
+<body>
+
+<h2 style="text-align:center">Drag and Drop: Match Each Term to Its Correct Definition</h2>
+
+<div class="container">
+
+  <!-- Column 1: Terms -->
+  <div class="column" id="termsColumn">
+    <h3>Terms</h3>
+    <!-- Each term has a data-target attribute to indicate which definition is correct -->
+    <div id="A" class="draggable" draggable="true" data-target="3">
+      A. Tokens
+    </div>
+    <div id="B" class="draggable" draggable="true" data-target="1">
+      B. Embedding
+    </div>
+    <div id="C" class="draggable" draggable="true" data-target="5">
+      C. Pretraining
+    </div>
+    <div id="D" class="draggable" draggable="true" data-target="4">
+      D. Transformers
+    </div>
+    <div id="E" class="draggable" draggable="true" data-target="2">
+      E. RAG (Retrieval-Augmented Generation)
+    </div>
+  </div>
+
+  <!-- Column 2: Definitions (Drop Targets) -->
+  <div class="column" id="definitionsColumn">
+    <h3>Definitions (Drop Here)</h3>
+    
+    <!-- data-def indicates the correct "target" that belongs here -->
+    <div id="def1" class="droptarget" data-def="1">
+      1. A vector-based representation of words or sentences that captures semantic and contextual information.
+    </div>
+    <div id="def2" class="droptarget" data-def="2">
+      2. A method of enhancing language model outputs by querying external knowledge sources in real-time and integrating the retrieved information back into the generation process.
+    </div>
+    <div id="def3" class="droptarget" data-def="3">
+      3. The step of dividing text into smaller units—such as words, subwords, or characters—that a language model processes as inputs.
+    </div>
+    <div id="def4" class="droptarget" data-def="4">
+      4. A type of neural network architecture that uses self-attention to handle long-range dependencies and parallel processing of sequences.
+    </div>
+    <div id="def5" class="droptarget" data-def="5">
+      5. The process of training a model on a large corpus to learn general language patterns before it’s fine-tuned on more specific tasks.
+    </div>
+  </div>
+
+</div>
+
+<!-- Buttons -->
+<div class="btn-row">
+  <button onclick="checkAnswers()">Check Answers</button>
+  <button id="resetBtn" onclick="resetExercise()">Reset &amp; Shuffle</button>
+</div>
+
+<!-- Feedback area -->
+<div id="feedback"></div>
+
+<script>
+  // -----------------------------
+  // Drag and Drop Event Handlers
+  // -----------------------------
+  const termsColumn = document.getElementById("termsColumn");
+  const definitionsColumn = document.getElementById("definitionsColumn");
+  const feedback = document.getElementById("feedback");
+
+  const draggables = document.querySelectorAll(".draggable");
+  const dropTargets = document.querySelectorAll(".droptarget");
+
+  draggables.forEach(item => {
+    item.addEventListener("dragstart", dragStart);
+  });
+
+  dropTargets.forEach(target => {
+    target.addEventListener("dragover", dragOver);
+    target.addEventListener("dragleave", dragLeave);
+    target.addEventListener("drop", dropItem);
+  });
+
+  function dragStart(event) {
+    // Store the dragged element ID
+    event.dataTransfer.setData("text/plain", event.target.id);
+  }
+
+  function dragOver(event) {
+    event.preventDefault();
+    // Highlight the drop target
+    event.currentTarget.classList.add("dragover");
+  }
+
+  function dragLeave(event) {
+    // Remove highlight if drag leaves the target
+    event.currentTarget.classList.remove("dragover");
+  }
+
+  function dropItem(event) {
+    event.preventDefault();
+    event.currentTarget.classList.remove("dragover");
+
+    // Get the dropped element by ID
+    const draggedElementId = event.dataTransfer.getData("text/plain");
+    const draggedElement = document.getElementById(draggedElementId);
+
+    // Append the dragged element to this drop target
+    event.currentTarget.appendChild(draggedElement);
+  }
+
+  // -----------------------------
+  // Checking the User's Answers
+  // -----------------------------
+  function checkAnswers() {
+    let correctCount = 0;
+
+    // We'll move incorrect items back under the Terms header.
+    const termsHeader = termsColumn.querySelector("h3");
+
+    dropTargets.forEach(target => {
+      const correctDef = target.getAttribute("data-def");
+
+      // Collect all draggable children currently in this drop target
+      const children = Array.from(target.children).filter(el => el.classList && el.classList.contains("draggable"));
+
+      // For each draggable in this target, check if it matches
+      children.forEach(child => {
+        const itemTarget = child.getAttribute("data-target");
+        if (itemTarget === correctDef) {
+          // Correct: leave in place
+          correctCount++;
+        } else {
+          // Incorrect: move back to left column, under header
+          termsColumn.insertBefore(child, termsHeader.nextSibling);
+        }
+      });
+    });
+
+    // Feedback
+    if (correctCount === dropTargets.length) {
+      feedback.textContent = "Excellent! All matches are correct.";
+      feedback.style.color = "green";
+    } else {
+      feedback.textContent = `You matched ${correctCount} out of ${dropTargets.length} correctly. Move the remaining terms and try again, or press Reset & Shuffle.`;
+      feedback.style.color = "red";
+    }
+  }
+
+  // -----------------------------
+  // Reset & Shuffle
+  // -----------------------------
+  function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
+
+  function resetExercise() {
+    // 1) Move all draggables back to the terms column (under the <h3> header)
+    const header = termsColumn.querySelector("h3");
+    const allDraggables = document.querySelectorAll(".draggable");
+    allDraggables.forEach(d => {
+      termsColumn.insertBefore(d, header.nextSibling);
+    });
+
+    // 2) Clear visual state on drop targets
+    dropTargets.forEach(t => {
+      t.classList.remove("dragover");
+    });
+
+    // 3) Shuffle the DEFINITIONS (right column)
+    const targetsArray = Array.from(dropTargets);
+    shuffleArray(targetsArray);
+    // Re-append in new order
+    targetsArray.forEach(t => definitionsColumn.appendChild(t));
+
+    // 4) Clear feedback
+    feedback.textContent = "";
+    feedback.removeAttribute("style");
+  }
+</script>
+</body>
+</html>
